@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataQuality</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Cairo:wght@300;400;600;700;900&family=Fira+Code:wght@400;500&display=swap"
+    rel="stylesheet">
+  <link rel="icon" type="image/png" href="data_quality.png">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    /* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+    :root {
+      --bg: #05070f;
+      --bg2: #080c18;
+      --surface: #0d1423;
+      --surface2: #111b30;
+      --surface3: #162038;
+      --border: #1a2840;
+      --border2: #1f3050;
+      --accent: #00e5ff;
+      --accent2: #0099bb;
+      --green: #00e676;
+      --green2: #00c853;
+      --amber: #ffab00;
+      --red: #ff1744;
+      --purple: #d500f9;
+      --pink: #f50057;
+      --text: #e8f0fe;
+      --muted: #4a6080;
+      --muted2: #7a9ab8;
+      --mono: 'Fira Code', monospace;
+      --body: 'Cairo', sans-serif;
+      --alt: 'Space Grotesk', sans-serif;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    /* ============================================================
+   RESET
+   ============================================================ */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      direction: rtl;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+   SCROLLBAR
+   ============================================================ */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--surface);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent2);
+    }
+
+    /* ============================================================
+   GRID BACKGROUND
+   ============================================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+   NAV
+   ============================================================ */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(5, 7, 15, 0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      gap: 8px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: blink 2s ease infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 10px var(--accent);
+      }
+
+      50% {
+        opacity: .3;
+        box-shadow: none;
+      }
+    }
+
+    /* FIX: tabs now use data-page for reliable mapping */
+    .nav-tabs {
+      display: flex;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted2);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-family: var(--body);
+      font-weight: 600;
+      transition: color .15s, background .15s;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab:hover {
+      color: var(--text);
+      background: var(--surface2);
+    }
+
+    .tab.active {
+      color: var(--accent);
+      background: rgba(0, 229, 255, 0.08);
+      border-bottom-color: var(--accent);
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .btn-upload {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 7px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--body);
+      cursor: pointer;
+      transition: background .15s, box-shadow .15s;
+      white-space: nowrap;
+    }
+
+    .btn-upload:hover {
+      background: #22eeff;
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+    }
+
+    /* ============================================================
+   PAGES
+   ============================================================ */
+    .page {
+      display: none;
+      animation: fadeUp .25s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* ============================================================
+   HERO
+   ============================================================ */
+    .hero {
+      min-height: calc(100vh - 58px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 4rem 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 700px 500px at 50% 40%, rgba(0, 229, 255, 0.07) 0%, transparent 65%);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      color: var(--accent);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-family: var(--mono);
+      letter-spacing: 1px;
+      margin-bottom: 2rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5.5vw, 4rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 15px;
+      color: var(--muted2);
+      max-width: 600px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+    }
+
+    .hero-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: var(--body);
+      cursor: pointer;
+      transition: background .2s, box-shadow .2s, transform .2s;
+    }
+
+    .btn-primary:hover {
+      background: #22eeff;
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: var(--body);
+      cursor: pointer;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 229, 255, 0.04);
+    }
+
+    .hero-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      max-width: 900px;
+      margin: 3.5rem auto 0;
+      width: 100%;
+    }
+
+    .feature-pill {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted2);
+      text-align: right;
+      transition: border-color .2s, color .2s, transform .2s;
+    }
+
+    .feature-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      transform: translateY(-2px);
+    }
+
+    .feature-pill .icon {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+   CONTAINER
+   ============================================================ */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-hdr {
+      margin-bottom: 2rem;
+    }
+
+    .page-hdr h2 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .page-hdr p {
+      font-size: 13px;
+      color: var(--muted2);
+      margin-top: 4px;
+    }
+
+    /* ============================================================
+   UPLOAD / DROPZONE
+   ============================================================ */
+    .dropzone {
+      border: 2px dashed var(--border2);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      padding: 3.5rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag {
+      border-color: var(--accent);
+      background: rgba(0, 229, 255, 0.03);
+      box-shadow: inset 0 0 40px rgba(0, 229, 255, 0.04);
+    }
+
+    .dz-icon {
+      font-size: 52px;
+      margin-bottom: 12px;
+    }
+
+    .dz-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .dz-sub {
+      font-size: 12px;
+      color: var(--muted2);
+      margin-bottom: 16px;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .dz-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #000;
+      padding: 9px 22px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .upload-status {
+      display: none;
+      margin-top: 1rem;
+      background: rgba(0, 230, 118, 0.06);
+      border: 1px solid rgba(0, 230, 118, 0.25);
+      border-radius: 10px;
+      padding: 14px 16px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .upload-status.show {
+      display: flex;
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .progress-wrap.show {
+      display: block;
+    }
+
+    .progress-track {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width .25s;
+    }
+
+    .progress-lbl {
+      font-size: 11px;
+      color: var(--muted2);
+      margin-top: 6px;
+      font-family: var(--mono);
+    }
+
+    .analyze-wrap {
+      display: none;
+      margin-top: 1.5rem;
+    }
+
+    .analyze-wrap.show {
+      display: block;
+    }
+
+    .analyze-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--body);
+      cursor: pointer;
+      transition: background .2s, box-shadow .2s;
+    }
+
+    .analyze-btn:hover {
+      background: #22eeff;
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
+    }
+
+    /* ============================================================
+   DASHBOARD — SCORE + KPIs
+   ============================================================ */
+    /* FIX: use flex + wrap so it collapses nicely on small screens */
+    .score-section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      align-items: flex-start;
+      margin-bottom: 2rem;
+    }
+
+    .score-ring-wrap {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem 2rem;
+      text-align: center;
+      min-width: 160px;
+      flex-shrink: 0;
+    }
+
+    .score-val {
+      font-size: 52px;
+      font-weight: 700;
+      font-family: var(--mono);
+      line-height: 1;
+    }
+
+    .score-lbl {
+      font-size: 12px;
+      color: var(--muted2);
+      margin-top: 4px;
+    }
+
+    .score-grade {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .kpi-row {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      transition: transform .2s, border-color .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 3px;
+      height: 100%;
+      background: var(--kpi-color, var(--green));
+    }
+
+    .kpi:hover {
+      transform: translateY(-2px);
+      border-color: var(--border2);
+    }
+
+    .kpi-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .kpi-num {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    .kpi-sub {
+      font-size: 10px;
+      color: var(--muted2);
+      margin-top: 2px;
+    }
+
+    /* ============================================================
+   ISSUE CARDS (10 dimensions)
+   ============================================================ */
+    .issues-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .issue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      transition: border-color .2s, transform .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .issue-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--ic-color, var(--green));
+      opacity: .5;
+      transition: opacity .2s;
+    }
+
+    .issue-card:hover {
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
+
+    .issue-card:hover::after {
+      opacity: 1;
+    }
+
+    .issue-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .issue-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .issue-count {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ic-color, var(--green));
+    }
+
+    .issue-pct-bar {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .issue-pct-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--ic-color, var(--green));
+      transition: width .6s;
+    }
+
+    .issue-meta {
+      font-size: 11px;
+      color: var(--muted2);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .sev-badge {
+      display: inline-flex;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    .sev-crit {
+      background: rgba(255, 23, 68, 0.15);
+      color: var(--red);
+    }
+
+    .sev-warn {
+      background: rgba(255, 171, 0, 0.15);
+      color: var(--amber);
+    }
+
+    .sev-ok {
+      background: rgba(0, 230, 118, 0.15);
+      color: var(--green);
+    }
+
+    .sev-info {
+      background: rgba(213, 0, 249, 0.15);
+      color: var(--purple);
+    }
+
+    /* ============================================================
+   CHARTS
+   ============================================================ */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 2rem;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .chart-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chart-head h3 {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .chart-body {
+      padding: 16px;
+    }
+
+    /* FIX: chart-placeholder used when no data — avoids innerHTML wiping canvas */
+    .chart-placeholder {
+      text-align: center;
+      padding: 3rem;
+      color: var(--green);
+      font-size: 13px;
+    }
+
+    .chart-wrap {
+      height: 220px;
+      position: relative;
+    }
+
+    /* ============================================================
+   DETAIL TABLE
+   ============================================================ */
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .detail-table th {
+      background: var(--surface2);
+      padding: 10px 14px;
+      text-align: right;
+      color: var(--muted2);
+      font-weight: 700;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .detail-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .detail-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .detail-table tr:hover td {
+      background: var(--surface2);
+    }
+
+    /* ============================================================
+   CLEAN PAGE
+   ============================================================ */
+    .clean-summary {
+      background: rgba(0, 229, 255, 0.05);
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .clean-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .clean-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .clean-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clean-card-desc {
+      font-size: 11px;
+      color: var(--muted2);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .clean-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .c-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--body);
+      transition: border-color .15s, color .15s;
+    }
+
+    .c-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .c-btn.danger:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .c-btn.primary {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    .c-btn.primary:hover {
+      background: #22eeff;
+    }
+
+    .download-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .dl-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .dl-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dl-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--muted2);
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: var(--mono);
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+
+    .dl-btn:hover {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* ============================================================
+   TABLE PAGE
+   ============================================================ */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 500px;
+    }
+
+    .data-table th {
+      background: var(--surface2);
+      padding: 10px 12px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--muted2);
+      font-family: var(--mono);
+      font-size: 11px;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .data-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-table tr:hover td {
+      background: var(--surface2);
+    }
+
+    .td-null {
+      color: var(--red);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    /* ============================================================
+   EMPTY STATE
+   ============================================================ */
+    .empty {
+      text-align: center;
+      padding: 5rem 2rem;
+    }
+
+    .empty-icon {
+      font-size: 52px;
+      margin-bottom: 12px;
+    }
+
+    .empty h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .empty p {
+      font-size: 13px;
+      color: var(--muted2);
+      margin-bottom: 1.5rem;
+    }
+
+    /* ============================================================
+   TOAST
+   ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* ============================================================
+   UTILITIES
+   ============================================================ */
+    .c-green {
+      color: var(--green);
+    }
+
+    .c-amber {
+      color: var(--amber);
+    }
+
+    .c-red {
+      color: var(--red);
+    }
+
+    .c-accent {
+      color: var(--accent);
+    }
+
+    .c-purple {
+      color: var(--purple);
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    /* ============================================================
+   RESPONSIVE
+   ============================================================ */
+    @media (max-width: 640px) {
+      .nav-tabs {
+        display: none;
+      }
+
+      /* score section already flex-wraps */
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ================================================================
+     NAV
+     FIX: tabs now have data-page attributes; goPage() reads them
+     ================================================================ -->
+  <nav class="nav">
+    <div class="nav-brand">
+      <div class="brand-dot"></div>
+      DataQuality
+    </div>
+
+    <div class="nav-tabs">
+      <button class="tab active" data-page="home" onclick="goPage('home')">🏠 الرئيسية</button>
+      <button class="tab" data-page="upload" onclick="goPage('upload')">📂 رفع ملف</button>
+      <button class="tab" data-page="clean" onclick="nav('clean')">🧹 تنظيف</button>
+      <button class="tab" data-page="dashboard" onclick="nav('dashboard')">📊 Dashboard</button>
+      <button class="tab" data-page="table" onclick="nav('table')">📋 الجدول</button>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn-upload" onclick="goPage('upload')">+ رفع ملف</button>
+    </div>
+  </nav>
+
+  <!-- ================================================================
+     HOME
+     ================================================================ -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-glow"></div>
+      <div class="hero-badge">▶ Data Quality · 10 Dimensions</div>
+      <h1>منصة <em>تنظيف وتحليل</em><br>البيانات بالذكاء الاصطناعي</h1>
+      <p class="hero-sub">
+        تحليل شامل لـ 10 أبعاد من جودة البيانات — من القيم الفارغة وحتى تسريب البيانات.
+        احصل على تقرير تفصيلي، نظّف بيانات، وحمّل النتائج بأي صيغة.
+      </p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="goPage('upload')">📤 ارفع ملفك الآن</button>
+        <button class="btn-secondary" onclick="loadDemo()">🎯 جرّب Demo</button>
+      </div>
+      <div class="hero-features">
+        <div class="feature-pill"><span class="icon">🔍</span><span>Missing Values — القيم الفارغة</span></div>
+        <div class="feature-pill"><span class="icon">🔄</span><span>Duplicate Data — البيانات المكررة</span></div>
+        <div class="feature-pill"><span class="icon">🔡</span><span>Incorrect Data Types</span></div>
+        <div class="feature-pill"><span class="icon">📊</span><span>Outliers — القيم الشاذة</span></div>
+        <div class="feature-pill"><span class="icon">🏷️</span><span>Inconsistent Categories</span></div>
+        <div class="feature-pill"><span class="icon">🗑️</span><span>Unnecessary Columns</span></div>
+        <div class="feature-pill"><span class="icon">⚖️</span><span>Imbalanced Data</span></div>
+        <div class="feature-pill"><span class="icon">🔠</span><span>Encoding Problems</span></div>
+        <div class="feature-pill"><span class="icon">📏</span><span>Feature Scaling</span></div>
+        <div class="feature-pill"><span class="icon">🚨</span><span>Data Leakage</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+     UPLOAD
+     ================================================================ -->
+  <div class="page" id="page-upload">
+    <div class="container">
+      <div class="page-hdr">
+        <h2>📂 رفع ملف البيانات</h2>
+        <p>CSV أو Excel — سيتم تحليل 10 أبعاد من جودة البيانات تلقائياً</p>
+      </div>
+
+      <div class="dropzone" id="dropzone" ondragover="event.preventDefault(); this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="handleFile(this.files[0])">
+        <div class="dz-icon">📊</div>
+        <div class="dz-title">اسحب وأفلت ملفك هنا</div>
+        <div class="dz-sub">CSV أو XLSX · حتى 50,000 صف</div>
+        <label class="dz-label" for="fileInput">📁 اختر ملف</label>
+      </div>
+
+      <div class="upload-status" id="uploadStatus">
+        <div
+          style="background:var(--green);width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+          ✓</div>
+        <div>
+          <div style="font-weight:700;font-size:14px;" id="uploadName">-</div>
+          <div style="font-size:12px;color:var(--muted2);" id="uploadInfo">-</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-lbl" id="progressLbl">جاري التحليل...</div>
+      </div>
+
+      <div class="analyze-wrap" id="analyzeWrap">
+        <button class="analyze-btn" onclick="startAnalysis()">🔍 بدء التحليل الشامل →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+     DASHBOARD
+     ================================================================ -->
+  <div class="page" id="page-dashboard">
+    <div class="container">
+      <div id="dashEmpty" class="empty">
+        <div class="empty-icon">📊</div>
+        <h3>لا توجد بيانات</h3>
+        <p>ارفع ملف أولاً لعرض لوحة القيادة</p>
+        <button class="btn-primary" onclick="goPage('upload')">رفع ملف</button>
+      </div>
+
+      <div id="dashContent" style="display:none;">
+        <div class="page-hdr">
+          <h2>📊 لوحة القيادة — تقرير جودة البيانات الشامل</h2>
+          <p id="dashInfo">-</p>
+        </div>
+
+        <!-- Score + KPIs -->
+        <div class="score-section">
+          <div class="score-ring-wrap">
+            <div class="score-val" id="scoreVal">0%</div>
+            <div class="score-lbl">Data Quality Score</div>
+            <div class="score-grade" id="scoreGrade">-</div>
+          </div>
+          <div class="kpi-row" id="kpiRow"></div>
+        </div>
+
+        <!-- 10 Dimension Cards -->
+        <div style="margin-bottom:12px;font-size:14px;font-weight:700;">📋 تحليل 10 أبعاد جودة البيانات</div>
+        <div class="issues-overview" id="issueCards"></div>
+
+        <!-- Charts — FIX: each chart has a stable wrapper; we only reset canvas content, not DOM -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>📊 توزيع المشاكل</h3>
+            </div>
+            <div class="chart-body">
+              <div id="issuesChartWrap">
+                <div class="chart-wrap"><canvas id="issuesChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>🔍 نسبة Null لكل عمود</h3>
+            </div>
+            <div class="chart-body">
+              <div id="nullChartWrap">
+                <div class="chart-wrap"><canvas id="nullChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>⚖️ توزيع الفئات (Imbalance)</h3>
+            </div>
+            <div class="chart-body">
+              <div id="catChartWrap">
+                <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <h3>📏 نطاق القيم (Feature Scaling)</h3>
+            </div>
+            <div class="chart-body">
+              <div id="scaleChartWrap">
+                <div class="chart-wrap"><canvas id="scaleChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail Table -->
+        <div class="chart-card" style="margin-bottom:2rem;">
+          <div class="chart-head">
+            <h3>📋 تفاصيل جميع مشاكل الجودة</h3>
+          </div>
+          <div class="chart-body" style="padding:0;">
+            <div id="detailTable"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+     CLEAN
+     ================================================================ -->
+  <div class="page" id="page-clean">
+    <div class="container">
+      <div id="cleanEmpty" class="empty">
+        <div class="empty-icon">🧹</div>
+        <h3>لا توجد بيانات</h3>
+        <p>ارفع ملف أولاً لبدء التنظيف</p>
+        <button class="btn-primary" onclick="goPage('upload')">رفع ملف</button>
+      </div>
+      <div id="cleanContent" style="display:none;">
+        <div class="page-hdr">
+          <h2>🧹 تنظيف وتحويل البيانات</h2>
+          <p>10 عمليات تنظيف متخصصة — طبّق ما تحتاجه أو نظّف كل شيء تلقائياً</p>
+        </div>
+        <div class="clean-summary" id="cleanSummary"></div>
+        <div class="clean-grid" id="cleanGrid"></div>
+        <div class="download-section">
+          <div class="dl-title">📥 تحميل البيانات النظيفة</div>
+          <div class="dl-btns">
+            <button class="dl-btn" onclick="downloadData('csv')">CSV</button>
+            <button class="dl-btn" onclick="downloadData('xlsx')">Excel XLSX</button>
+            <button class="dl-btn" onclick="downloadData('json')">JSON</button>
+            <button class="dl-btn" onclick="downloadData('txt')">TXT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+     TABLE
+     ================================================================ -->
+  <div class="page" id="page-table">
+    <div class="container">
+      <div id="tableEmpty" class="empty">
+        <div class="empty-icon">📋</div>
+        <h3>لا توجد بيانات</h3>
+        <button class="btn-primary" onclick="goPage('upload')">رفع ملف</button>
+      </div>
+      <div id="tableContent" style="display:none;">
+        <div class="page-hdr">
+          <h2>📋 جدول البيانات</h2>
+          <p id="tableInfo">-</p>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead id="tHead"></thead>
+            <tbody id="tBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+  <script>
+    'use strict';
+
+    /* ================================================================
+       GLOBAL STATE
+       ================================================================ */
+    let headers = [];
+    let originalData = [];   // immutable snapshot of raw upload
+    let currentData = [];   // working copy
+
+    let analysis = {};       // result of runFullAnalysis()
+
+    // Chart instances — stored so we can destroy before redrawing
+    const charts = {
+      issues: null,
+      nulls: null,
+      cat: null,
+      scale: null,
+    };
+
+    /* ================================================================
+       UTILITIES
+       ================================================================ */
+
+    /** Checks whether a cell value is considered missing/null */
+    function isNull(v) {
+      if (v === null || v === undefined) return true;
+      const s = String(v).trim().toLowerCase();
+      return s === '' || s === 'null' || s === 'na' || s === 'n/a' || s === 'nan' || s === 'none';
+    }
+
+    /** Returns true when v can be parsed as a finite number */
+    function isNumeric(v) {
+      if (isNull(v)) return false;
+      return !isNaN(parseFloat(v)) && isFinite(Number(v));
+    }
+
+    /** Safe percentage — avoids division by zero */
+    function pct(n, total) {
+      if (!total) return 0;
+      return +(n / total * 100).toFixed(1);
+    }
+
+    /** Show a short toast notification for 3 seconds */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    /* ================================================================
+       NAVIGATION
+       FIX: goPage now syncs tab highlight via data-page attribute,
+            so the index-based approach is gone and can never misfire.
+       ================================================================ */
+    function goPage(name) {
+      // Hide all pages
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      // Show target page
+      const target = document.getElementById('page-' + name);
+      if (target) target.classList.add('active');
+
+      // Sync tab highlights
+      document.querySelectorAll('.tab[data-page]').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.page === name);
+      });
+    }
+
+    /**
+     * nav() — called from tabs that require data to be loaded first.
+     * Renders the target page before switching to it.
+     */
+    function nav(name) {
+      if (!originalData.length) {
+        showToast('⚠️ ارفع ملف أولاً');
+        goPage('upload');
+        return;
+      }
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'clean') renderClean();
+      if (name === 'table') renderTable();
+      goPage(name);
+    }
+
+    /* ================================================================
+       FILE HANDLING
+       ================================================================ */
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.remove('drag');
+      handleFile(e.dataTransfer.files[0]);
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+
+      const reader = new FileReader();
+      const isCSV = file.name.toLowerCase().endsWith('.csv');
+
+      reader.onload = function (e) {
+        try {
+          const wb = isCSV
+            ? XLSX.read(e.target.result, { type: 'string' })
+            : XLSX.read(e.target.result, { type: 'binary' });
+
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+          if (raw.length < 2) { showToast('❌ الملف فارغ'); return; }
+
+          headers = raw[0].map((h, i) => String(h || `col_${i}`));
+          // FIX: filter out fully-empty rows at import time
+          originalData = raw.slice(1).filter(row => row.some(c => !isNull(c)));
+          currentData = originalData.map(r => [...r]);
+
+          document.getElementById('uploadName').textContent = file.name;
+          document.getElementById('uploadInfo').textContent =
+            `${currentData.length.toLocaleString()} صف · ${headers.length} عمود`;
+          document.getElementById('uploadStatus').classList.add('show');
+          document.getElementById('analyzeWrap').classList.add('show');
+        } catch (_) {
+          showToast('❌ خطأ في قراءة الملف');
+        }
+      };
+
+      if (isCSV) reader.readAsText(file, 'UTF-8');
+      else reader.readAsBinaryString(file);
+    }
+
+    function startAnalysis() {
+      document.getElementById('analyzeWrap').classList.remove('show');
+
+      const pw = document.getElementById('progressWrap');
+      const fill = document.getElementById('progressFill');
+      const lbl = document.getElementById('progressLbl');
+      pw.classList.add('show');
+
+      const steps = [
+        'فحص القيم الفارغة...', 'كشف المكررات...', 'تحليل أنواع البيانات...',
+        'رصد القيم الشاذة...', 'تحليل الفئات...', 'فحص الأعمدة الزائدة...',
+        'قياس التوازن...', 'كشف مشاكل الترميز...', 'قياس نطاق القيم...',
+        'فحص تسريب البيانات...', 'إعداد التقرير...',
+      ];
+
+      let progress = 0, stepIdx = 0;
+
+      const intv = setInterval(() => {
+        progress += 9;
+        fill.style.width = Math.min(progress, 100) + '%';
+        lbl.textContent = steps[stepIdx % steps.length];
+        stepIdx++;
+
+        if (progress >= 110) {
+          clearInterval(intv);
+          // FIX: runFullAnalysis() called once here; renderDashboard will NOT call it again
+          runFullAnalysis();
+          renderDashboard(/* skipAnalysis */ true);
+          renderClean(/* skipAnalysis */ true);
+          renderTable();
+          goPage('dashboard');
+          showToast('✅ تحليل كامل للـ 10 أبعاد!');
+        }
+      }, 120);
+    }
+
+    /* ================================================================
+       ANALYSIS ENGINE — 10 DIMENSIONS
+       Each detector returns a plain object with { count, ... }.
+       runFullAnalysis() calls them all and stores results in `analysis`.
+       ================================================================ */
+    function runFullAnalysis() {
+      const rows = currentData.length;
+      const cols = headers.length;
+      const totalCells = rows * cols;
+
+      // ---------- 1. MISSING VALUES ----------
+      let nullCount = 0;
+      const nullPerCol = headers.map((h, i) => {
+        const n = currentData.filter(r => isNull(r[i])).length;
+        nullCount += n;
+        return { col: h, count: n, pct: pct(n, rows) };
+      });
+
+      // ---------- 2. DUPLICATE DATA ----------
+      const seen = new Set();
+      let dupCount = 0;
+      currentData.forEach(row => {
+        const key = row.join('\u241F');   // use a rare separator to avoid false matches
+        if (seen.has(key)) dupCount++;
+        else seen.add(key);
+      });
+
+      // ---------- 3. INCORRECT DATA TYPES ----------
+      const typeIssues = detectTypeIssues();
+
+      // ---------- 4. OUTLIERS (IQR method) ----------
+      const outlierResult = detectOutliers();
+
+      // ---------- 5. INCONSISTENT CATEGORICAL VALUES ----------
+      const catResult = detectCategoricalInconsistency();
+
+      // ---------- 6. UNNECESSARY COLUMNS ----------
+      const unnecResult = detectUnnecessaryColumns();
+
+      // ---------- 7. IMBALANCED DATA ----------
+      const imbalResult = detectImbalance();
+
+      // ---------- 8. ENCODING PROBLEMS ----------
+      const encResult = detectEncodingProblems();
+
+      // ---------- 9. FEATURE SCALING ----------
+      const scaleResult = detectScalingIssues();
+
+      // ---------- 10. DATA LEAKAGE ----------
+      const leakResult = detectDataLeakage();
+
+      // ---------- QUALITY SCORE ----------
+      const score = computeScore({
+        nullPct: pct(nullCount, totalCells),
+        dupPct: pct(dupCount, rows),
+        typeIssues: typeIssues.count,
+        outliers: outlierResult.count,
+        catIssues: catResult.count,
+        unnec: unnecResult.count,
+        imbal: imbalResult.count,
+        encIssues: encResult.count,
+        scaleIssues: scaleResult.needsScaling ? 1 : 0,
+        leakIssues: leakResult.count,
+        rows, cols,
+      });
+
+      analysis = {
+        rows, cols, totalCells, score,
+        missing: { count: nullCount, pct: pct(nullCount, totalCells), perCol: nullPerCol },
+        duplicates: { count: dupCount, pct: pct(dupCount, rows) },
+        typeIssues,
+        outliers: outlierResult,
+        categorical: catResult,
+        unnecessary: unnecResult,
+        imbalanced: imbalResult,
+        encoding: encResult,
+        scaling: scaleResult,
+        leakage: leakResult,
+      };
+    }
+
+    /* ---- Individual detectors ---- */
+
+    function detectTypeIssues() {
+      const issues = [];
+      headers.forEach((h, i) => {
+        const vals = currentData.map(r => r[i]).filter(v => !isNull(v));
+        if (!vals.length) return;
+        const numericCount = vals.filter(v => isNumeric(v)).length;
+        const strCount = vals.length - numericCount;
+
+        // Column has mostly numbers but some strings — mixed type
+        if (numericCount > 0 && strCount > 0 && strCount < vals.length * 0.4) {
+          issues.push({ col: h, numericCount, strCount, note: 'mixed numeric/string' });
+        }
+        // Date-named column stored as Excel serial integer
+        const hLow = h.toLowerCase();
+        if (hLow.includes('date') || hLow.includes('تاريخ')) {
+          const serials = vals.filter(v => isNumeric(v) && +v > 30000 && +v < 100000);
+          if (serials.length > 0) {
+            issues.push({ col: h, note: 'Excel Serial Date detected', count: serials.length });
+          }
+        }
+      });
+      return { count: issues.length, issues };
+    }
+
+    function detectOutliers() {
+      const results = [];
+      let total = 0;
+
+      headers.forEach((h, i) => {
+        const vals = currentData
+          .map(r => parseFloat(r[i]))
+          .filter(v => !isNaN(v));
+        if (vals.length < 4) return;
+
+        vals.sort((a, b) => a - b);
+        const q1 = vals[Math.floor(vals.length * 0.25)];
+        const q3 = vals[Math.floor(vals.length * 0.75)];
+        const iqr = q3 - q1;
+        const lo = q1 - 1.5 * iqr;
+        const hi = q3 + 1.5 * iqr;
+
+        const outliers = vals.filter(v => v < lo || v > hi);
+        if (outliers.length) {
+          results.push({
+            col: h,
+            count: outliers.length,
+            min: vals[0],
+            max: vals[vals.length - 1],
+            lo, hi, q1, q3,
+          });
+          total += outliers.length;
+        }
+      });
+      return { count: total, cols: results };
+    }
+
+    function detectCategoricalInconsistency() {
+      let count = 0;
+      const issues = [];
+      headers.forEach((h, i) => {
+        const vals = currentData.map(r => r[i]).filter(v => !isNull(v));
+        const uniqueRaw = new Set(vals.map(v => String(v)));
+        const uniqueNorm = new Set(vals.map(v => String(v).toLowerCase().trim()));
+        if (uniqueRaw.size !== uniqueNorm.size) {
+          const diff = uniqueRaw.size - uniqueNorm.size;
+          count += diff;
+          issues.push({ col: h, variants: uniqueRaw.size, normalized: uniqueNorm.size });
+        }
+      });
+      return { count, issues };
+    }
+
+    function detectUnnecessaryColumns() {
+      const issues = [];
+      headers.forEach((h, i) => {
+        const vals = currentData.map(r => r[i]);
+        const nonNull = vals.filter(v => !isNull(v));
+        const unique = new Set(nonNull.map(v => String(v)));
+
+        // Constant column
+        if (unique.size <= 1) {
+          issues.push({ col: h, reason: 'قيمة واحدة فقط (constant)', type: 'constant' });
+          return;
+        }
+
+        // All-unique long strings (possible hash/id column)
+        if (
+          unique.size === currentData.length &&
+          !h.toLowerCase().includes('id') &&
+          !h.toLowerCase().includes('name') &&
+          nonNull.every(v => typeof v === 'string' && v.length > 20)
+        ) {
+          issues.push({ col: h, reason: 'كل قيمة فريدة (hash أو id غير مفيد)', type: 'high-cardinality' });
+          return;
+        }
+
+        // Very high null rate (>80%)
+        const nullRate = pct(vals.length - nonNull.length, vals.length);
+        if (nullRate > 80) {
+          issues.push({ col: h, reason: `${nullRate}% فارغ`, type: 'high-null' });
+        }
+      });
+      return { count: issues.length, issues };
+    }
+
+    function detectImbalance() {
+      let count = 0;
+      const results = [];
+      headers.forEach((h, i) => {
+        const vals = currentData.map(r => r[i]).filter(v => !isNull(v));
+        const unique = new Set(vals.map(v => String(v)));
+        if (unique.size < 2 || unique.size > 20) return;
+
+        const freq = {};
+        vals.forEach(v => { const k = String(v); freq[k] = (freq[k] || 0) + 1; });
+        const counts = Object.values(freq);
+        const maxC = Math.max(...counts);
+        const minC = Math.min(...counts);
+        const ratio = maxC / (minC || 1);
+
+        if (ratio > 5) {
+          count++;
+          results.push({ col: h, ratio: +ratio.toFixed(1), categories: unique.size, freq });
+        }
+      });
+      return { count, results };
+    }
+
+    function detectEncodingProblems() {
+      let count = 0;
+      const issues = [];
+      headers.forEach((h, i) => {
+        const vals = currentData.map(r => r[i]).filter(v => !isNull(v));
+        const unique = new Set(vals.map(v => String(v)));
+        // Categorical text column with low-to-medium cardinality that needs encoding
+        if (unique.size > 1 && unique.size <= 50 && vals.every(v => isNaN(parseFloat(v)))) {
+          const sample = [...unique].slice(0, 5);
+          const hasMixed = sample.some(v => /[أ-يa-zA-Z]/.test(v));
+          if (hasMixed) {
+            count++;
+            issues.push({ col: h, uniqueVals: unique.size, sample: sample.slice(0, 3) });
+          }
+        }
+      });
+      return { count, issues };
+    }
+
+    function detectScalingIssues() {
+      const colStats = [];
+      headers.forEach((h, i) => {
+        const vals = currentData.map(r => parseFloat(r[i])).filter(v => !isNaN(v));
+        if (vals.length < 3) return;
+        const min = Math.min(...vals);
+        const max = Math.max(...vals);
+        const mean = +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+        colStats.push({ col: h, min, max, range: max - min, mean });
+      });
+
+      if (colStats.length < 2) return { count: 0, cols: colStats, needsScaling: false };
+
+      const ranges = colStats.map(c => c.range);
+      const maxRange = Math.max(...ranges);
+      const minRange = Math.min(...ranges);
+      const needsScale = (minRange > 0) && (maxRange / minRange > 100);
+
+      return { count: needsScale ? colStats.length : 0, cols: colStats, needsScaling: needsScale };
+    }
+
+    function detectDataLeakage() {
+      const issues = [];
+      const LEAK_KW = ['target', 'label', 'output', 'result', 'y_', 'predict', 'class', 'churn', 'fraud'];
+
+      headers.forEach(h => {
+        if (LEAK_KW.some(kw => h.toLowerCase().includes(kw))) {
+          issues.push({ col: h, reason: 'اسم العمود يشير إلى متغير هدف — تأكد من إزالته من Features' });
+        }
+      });
+
+      // Multiple date columns → risk of future data leakage
+      const dateCols = headers.filter(h => h.toLowerCase().includes('date') || h.toLowerCase().includes('تاريخ'));
+      if (dateCols.length > 1) {
+        issues.push({ col: dateCols.join(', '), reason: 'أعمدة تواريخ متعددة — تحقق من عدم وجود بيانات مستقبلية' });
+      }
+
+      return { count: issues.length, issues };
+    }
+
+    function computeScore(d) {
+      let score = 100;
+      score -= Math.min(d.nullPct * 0.6, 20);
+      score -= Math.min(d.dupPct * 0.8, 15);
+      score -= Math.min(d.typeIssues * 2, 10);
+      score -= Math.min(d.outliers * 0.05, 8);
+      score -= Math.min(d.catIssues * 1.5, 8);
+      score -= Math.min(d.unnec * 2, 8);
+      score -= Math.min(d.imbal * 3, 8);
+      score -= Math.min(d.encIssues * 1.5, 8);
+      score -= d.scaleIssues > 0 ? 5 : 0;
+      score -= Math.min(d.leakIssues * 5, 10);
+      return Math.max(0, Math.min(100, +score.toFixed(1)));
+    }
+
+    /* ================================================================
+       RENDER DASHBOARD
+       FIX: accepts skipAnalysis flag so we never double-run analysis.
+            renderCharts() now properly rebuilds canvas nodes before
+            creating new Chart instances (avoids "Canvas is already in
+            use" errors that silently break chart rendering).
+       ================================================================ */
+    function renderDashboard(skipAnalysis = false) {
+      if (!currentData.length) {
+        document.getElementById('dashEmpty').style.display = 'block';
+        document.getElementById('dashContent').style.display = 'none';
+        return;
+      }
+
+      if (!skipAnalysis) runFullAnalysis();
+
+      document.getElementById('dashEmpty').style.display = 'none';
+      document.getElementById('dashContent').style.display = 'block';
+      document.getElementById('dashInfo').textContent =
+        `${analysis.rows.toLocaleString()} صف · ${analysis.cols} عمود · ${analysis.totalCells.toLocaleString()} خلية`;
+
+      // --- Score ---
+      const sc = analysis.score;
+      const grade = sc >= 90 ? 'A+' : sc >= 80 ? 'A' : sc >= 70 ? 'B+' : sc >= 60 ? 'B' : sc >= 50 ? 'C' : 'D';
+      const sCol = sc >= 80 ? 'var(--green)' : sc >= 60 ? 'var(--amber)' : 'var(--red)';
+
+      document.getElementById('scoreVal').textContent = sc + '%';
+      document.getElementById('scoreVal').style.color = sCol;
+      document.getElementById('scoreGrade').textContent = `درجة ${grade}`;
+      document.getElementById('scoreGrade').style.color = sCol;
+
+      // --- KPIs ---
+      const kpis = [
+        { lbl: 'Missing', val: analysis.missing.count, sub: analysis.missing.pct + '%', color: analysis.missing.count > 0 ? 'var(--red)' : 'var(--green)' },
+        { lbl: 'Duplicates', val: analysis.duplicates.count, sub: analysis.duplicates.pct + '%', color: analysis.duplicates.count > 0 ? 'var(--amber)' : 'var(--green)' },
+        { lbl: 'Type Issues', val: analysis.typeIssues.count, sub: 'أعمدة', color: analysis.typeIssues.count > 0 ? 'var(--amber)' : 'var(--green)' },
+        { lbl: 'Outliers', val: analysis.outliers.count, sub: 'قيمة شاذة', color: analysis.outliers.count > 0 ? 'var(--amber)' : 'var(--green)' },
+        { lbl: 'Cat. Issues', val: analysis.categorical.count, sub: 'تناقض', color: analysis.categorical.count > 0 ? 'var(--purple)' : 'var(--green)' },
+        { lbl: 'Unnec. Cols', val: analysis.unnecessary.count, sub: 'عمود', color: analysis.unnecessary.count > 0 ? 'var(--amber)' : 'var(--green)' },
+        { lbl: 'Imbalanced', val: analysis.imbalanced.count, sub: 'عمود', color: analysis.imbalanced.count > 0 ? 'var(--amber)' : 'var(--green)' },
+        { lbl: 'Encoding', val: analysis.encoding.count, sub: 'عمود', color: analysis.encoding.count > 0 ? 'var(--purple)' : 'var(--green)' },
+        { lbl: 'Scaling', val: analysis.scaling.needsScaling ? '⚠️' : '✓', sub: analysis.scaling.needsScaling ? 'مطلوب' : 'سليم', color: analysis.scaling.needsScaling ? 'var(--amber)' : 'var(--green)' },
+        { lbl: 'Data Leak', val: analysis.leakage.count, sub: 'خطر', color: analysis.leakage.count > 0 ? 'var(--red)' : 'var(--green)' },
+      ];
+
+      document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+    <div class="kpi" style="--kpi-color:${k.color}">
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-num" style="color:${k.color}">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+      // --- 10 Dimension Cards ---
+      const dims = buildDimensions();
+      document.getElementById('issueCards').innerHTML = dims.map(d => {
+        const barW = d.count === 0 ? 0 : Math.max(3, Math.min(100, d.total ? (d.count / d.total) * 100 : 50));
+        return `
+      <div class="issue-card" style="--ic-color:${d.color}">
+        <div class="issue-card-head">
+          <div class="issue-card-title">${d.icon} ${d.title}</div>
+          <span class="sev-badge sev-${d.sev}">${d.sevLbl}</span>
+        </div>
+        <div class="issue-count">${d.count}</div>
+        <div class="issue-pct-bar" style="margin-top:8px;">
+          <div class="issue-pct-fill" style="width:${barW}%;background:${d.color};"></div>
+        </div>
+        <div class="issue-meta" style="margin-top:6px;">
+          <span>${d.desc}</span>
+        </div>
+      </div>`;
+      }).join('');
+
+      renderCharts();
+      renderDetailTable(dims);
+    }
+
+    /** Build the 10-dimension descriptor objects used by both cards and detail table */
+    function buildDimensions() {
+      const { missing, duplicates, typeIssues, outliers, categorical,
+        unnecessary, imbalanced, encoding, scaling, leakage, rows, cols, totalCells } = analysis;
+
+      return [
+        {
+          icon: '🔍', color: 'var(--red)',
+          title: 'Missing Values — القيم الفارغة',
+          count: missing.count, total: totalCells,
+          sev: missing.count > 100 ? 'crit' : missing.count > 0 ? 'warn' : 'ok',
+          sevLbl: missing.count > 100 ? 'حرج' : missing.count > 0 ? 'تحذير' : 'سليم',
+          desc: `${missing.pct}% من الخلايا — ${missing.perCol.filter(c => c.count > 0).length} عمود متأثر`,
+        },
+        {
+          icon: '🔄', color: 'var(--amber)',
+          title: 'Duplicate Data — بيانات مكررة',
+          count: duplicates.count, total: rows,
+          sev: duplicates.count > 0 ? 'warn' : 'ok',
+          sevLbl: duplicates.count > 0 ? 'تحذير' : 'سليم',
+          desc: `${duplicates.pct}% من الصفوف مكررة`,
+        },
+        {
+          icon: '🔡', color: 'var(--accent)',
+          title: 'Incorrect Data Types',
+          count: typeIssues.count, total: cols,
+          sev: typeIssues.count > 2 ? 'crit' : typeIssues.count > 0 ? 'warn' : 'ok',
+          sevLbl: typeIssues.count > 2 ? 'حرج' : typeIssues.count > 0 ? 'تحذير' : 'سليم',
+          desc: `${typeIssues.count} عمود بأنواع مختلطة أو غير صحيحة`,
+        },
+        {
+          icon: '📊', color: 'var(--amber)',
+          title: 'Outliers — القيم الشاذة',
+          count: outliers.count, total: totalCells,
+          sev: outliers.count > 50 ? 'crit' : outliers.count > 0 ? 'warn' : 'ok',
+          sevLbl: outliers.count > 50 ? 'حرج' : outliers.count > 0 ? 'ملاحظة' : 'سليم',
+          desc: `${outliers.cols.length} عمود به قيم شاذة (IQR method)`,
+        },
+        {
+          icon: '🏷️', color: 'var(--purple)',
+          title: 'Inconsistent Categories',
+          count: categorical.count, total: cols,
+          sev: categorical.count > 0 ? 'warn' : 'ok',
+          sevLbl: categorical.count > 0 ? 'تحذير' : 'سليم',
+          desc: 'تناقض في حالة الأحرف أو المسافات في الفئات',
+        },
+        {
+          icon: '🗑️', color: 'var(--muted2)',
+          title: 'Unnecessary Columns',
+          count: unnecessary.count, total: cols,
+          sev: unnecessary.count > 2 ? 'warn' : unnecessary.count > 0 ? 'info' : 'ok',
+          sevLbl: unnecessary.count > 0 ? 'ملاحظة' : 'سليم',
+          desc: 'أعمدة ثابتة أو عالية الـ cardinality أو فارغة جداً',
+        },
+        {
+          icon: '⚖️', color: 'var(--amber)',
+          title: 'Imbalanced Data',
+          count: imbalanced.count, total: cols,
+          sev: imbalanced.count > 0 ? 'warn' : 'ok',
+          sevLbl: imbalanced.count > 0 ? 'تحذير' : 'سليم',
+          desc: `${imbalanced.count} عمود فئوي به عدم توازن`,
+        },
+        {
+          icon: '🔠', color: 'var(--purple)',
+          title: 'Encoding Problems',
+          count: encoding.count, total: cols,
+          sev: encoding.count > 3 ? 'warn' : encoding.count > 0 ? 'info' : 'ok',
+          sevLbl: encoding.count > 0 ? 'ملاحظة' : 'سليم',
+          desc: 'متغيرات نصية تحتاج Label/One-Hot Encoding',
+        },
+        {
+          icon: '📏', color: 'var(--green)',
+          title: 'Feature Scaling',
+          count: scaling.cols.length, total: cols,
+          sev: scaling.needsScaling ? 'warn' : 'ok',
+          sevLbl: scaling.needsScaling ? 'مطلوب' : 'سليم',
+          desc: scaling.needsScaling
+            ? 'نطاقات مختلفة جداً — يُنصح بـ Normalization/Standardization'
+            : 'النطاقات متقاربة',
+        },
+        {
+          icon: '🚨', color: 'var(--red)',
+          title: 'Data Leakage',
+          count: leakage.count, total: cols,
+          sev: leakage.count > 0 ? 'crit' : 'ok',
+          sevLbl: leakage.count > 0 ? 'خطر' : 'سليم',
+          desc: leakage.count > 0
+            ? 'كُشف عن أعمدة قد تُسرّب المعلومات'
+            : 'لا يوجد تسريب واضح',
+        },
+      ];
+    }
+
+    /* ================================================================
+       CHARTS
+       FIX: destroys Chart instance AND replaces canvas element before
+            re-creating, preventing "Canvas already in use" errors.
+       FIX: no longer mutates innerHTML of the chart-body wrapper
+            (which would break repeated renders), only the inner wrapper.
+       ================================================================ */
+    function resetCanvas(chartKey, wrapperId, canvasId) {
+      if (charts[chartKey]) {
+        charts[chartKey].destroy();
+        charts[chartKey] = null;
+      }
+      // Replace canvas element to fully reset context
+      const wrap = document.getElementById(wrapperId);
+      wrap.innerHTML = `<div class="chart-wrap"><canvas id="${canvasId}"></canvas></div>`;
+    }
+
+    function showPlaceholder(wrapperId, msg, color = 'var(--green)') {
+      document.getElementById(wrapperId).innerHTML =
+        `<div class="chart-placeholder" style="color:${color}">${msg}</div>`;
+    }
+
+    function renderCharts() {
+      const chartDefaults = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#4a6080' } },
+          x: { ticks: { color: '#4a6080' } },
+        },
+      };
+
+      // ---- Issues Bar ----
+      resetCanvas('issues', 'issuesChartWrap', 'issuesChart');
+      charts.issues = new Chart(document.getElementById('issuesChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Missing', 'Dup.', 'Type', 'Outlier', 'Cat.', 'Unnec.', 'Imbal.', 'Enc.', 'Scale', 'Leak'],
+          datasets: [{
+            label: 'العدد',
+            data: [
+              analysis.missing.count,
+              analysis.duplicates.count,
+              analysis.typeIssues.count,
+              analysis.outliers.count,
+              analysis.categorical.count,
+              analysis.unnecessary.count,
+              analysis.imbalanced.count,
+              analysis.encoding.count,
+              analysis.scaling.needsScaling ? analysis.scaling.cols.length : 0,
+              analysis.leakage.count,
+            ],
+            backgroundColor: [
+              '#ff1744', '#ffab00', '#00e5ff', '#f59e0b', '#d500f9',
+              '#7a9ab8', '#ffab00', '#d500f9', '#00e676', '#ff1744',
+            ],
+            borderRadius: 6,
+          }],
+        },
+        options: chartDefaults,
+      });
+
+      // ---- Null Per Column Bar ----
+      const nullData = analysis.missing.perCol.filter(c => c.count > 0).slice(0, 12);
+      if (nullData.length) {
+        resetCanvas('nulls', 'nullChartWrap', 'nullChart');
+        charts.nulls = new Chart(document.getElementById('nullChart'), {
+          type: 'bar',
+          data: {
+            labels: nullData.map(d => d.col),
+            datasets: [{
+              label: 'Null %',
+              data: nullData.map(d => d.pct),
+              backgroundColor: nullData.map(d => d.pct > 30 ? '#ff1744' : d.pct > 10 ? '#ffab00' : '#00e676'),
+              borderRadius: 6,
+            }],
+          },
+          options: {
+            ...chartDefaults,
+            scales: {
+              y: { max: 100, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#4a6080' } },
+              x: { ticks: { color: '#4a6080' } },
+            },
+          },
+        });
+      } else {
+        showPlaceholder('nullChartWrap', '✅ لا توجد قيم فارغة');
+      }
+
+      // ---- Categorical Imbalance Doughnut ----
+      if (analysis.imbalanced.results.length > 0) {
+        const best = analysis.imbalanced.results[0];
+        const entries = Object.entries(best.freq).slice(0, 8);
+        resetCanvas('cat', 'catChartWrap', 'catChart');
+
+        // Add column label above chart
+        const catWrap = document.getElementById('catChartWrap');
+        catWrap.insertAdjacentHTML(
+          'afterbegin',
+          `<div style="font-size:11px;color:var(--muted2);margin-bottom:8px;">
+         عمود: <span style="color:var(--accent)">${best.col}</span> — نسبة ${best.ratio}:1
+       </div>`,
+        );
+
+        charts.cat = new Chart(document.getElementById('catChart'), {
+          type: 'doughnut',
+          data: {
+            labels: entries.map(e => e[0]),
+            datasets: [{
+              data: entries.map(e => e[1]),
+              backgroundColor: ['#00e5ff', '#d500f9', '#ffab00', '#ff1744', '#00e676', '#7a9ab8', '#f59e0b', '#4a6080'],
+              borderWidth: 0,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#7a9ab8', font: { size: 10 } } } },
+          },
+        });
+      } else {
+        showPlaceholder('catChartWrap', '✅ البيانات متوازنة');
+      }
+
+      // ---- Feature Scaling Min/Max Bar ----
+      const scaleCols = analysis.scaling.cols.slice(0, 8);
+      if (scaleCols.length > 1) {
+        resetCanvas('scale', 'scaleChartWrap', 'scaleChart');
+        charts.scale = new Chart(document.getElementById('scaleChart'), {
+          type: 'bar',
+          data: {
+            labels: scaleCols.map(c => c.col),
+            datasets: [
+              { label: 'Min', data: scaleCols.map(c => c.min), backgroundColor: 'rgba(0,229,255,0.5)', borderRadius: 4 },
+              { label: 'Max', data: scaleCols.map(c => c.max), backgroundColor: 'rgba(213,0,249,0.5)', borderRadius: 4 },
+            ],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#7a9ab8', font: { size: 10 } } } },
+            scales: {
+              y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#4a6080' } },
+              x: { ticks: { color: '#4a6080' } },
+            },
+          },
+        });
+      } else {
+        showPlaceholder('scaleChartWrap', 'لا توجد بيانات رقمية كافية', 'var(--muted2)');
+      }
+    }
+
+    function renderDetailTable(dims) {
+      const recs = [
+        'احذف الصفوف أو عبّئ بالمتوسط / الوسيط / القيمة الأكثر تكراراً',
+        'أزل الصفوف المكررة باستخدام drop_duplicates()',
+        'حوّل إلى النوع الصحيح — pd.to_datetime() أو astype()',
+        'استخدم IQR أو Z-Score لحذف أو استبدال الشواذ',
+        'وحّد الكتابة بـ .str.lower().str.strip()',
+        'احذف الأعمدة ذات variance=0 أو null rate عالٍ',
+        'استخدم SMOTE أو Oversampling لتوازن الفئات',
+        'استخدم LabelEncoder أو OneHotEncoder للنصوص',
+        'طبّق MinMaxScaler أو StandardScaler',
+        'أزل الأعمدة المشبوهة من Features قبل التدريب',
+      ];
+      document.getElementById('detailTable').innerHTML = `
+    <table class="detail-table">
+      <thead><tr><th>#</th><th>البُعد</th><th>العدد</th><th>الخطورة</th><th>التوصية</th></tr></thead>
+      <tbody>
+        ${dims.map((d, i) => `
+          <tr>
+            <td style="color:var(--muted);font-family:var(--mono)">${i + 1}</td>
+            <td>${d.icon} ${d.title}</td>
+            <td style="font-family:var(--mono);color:${d.color}">${d.count}</td>
+            <td><span class="sev-badge sev-${d.sev}">${d.sevLbl}</span></td>
+            <td style="color:var(--muted2)">${recs[i]}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+    }
+
+    /* ================================================================
+       RENDER CLEAN PAGE
+       FIX: same skipAnalysis pattern to avoid duplicate calls.
+       ================================================================ */
+    function renderClean(skipAnalysis = false) {
+      if (!currentData.length) {
+        document.getElementById('cleanEmpty').style.display = 'block';
+        document.getElementById('cleanContent').style.display = 'none';
+        return;
+      }
+      if (!skipAnalysis) runFullAnalysis();
+
+      document.getElementById('cleanEmpty').style.display = 'none';
+      document.getElementById('cleanContent').style.display = 'block';
+
+      document.getElementById('cleanSummary').innerHTML = `
+    <span>📊 ${analysis.rows.toLocaleString()} صف · ${analysis.cols} عمود</span>
+    <span style="color:var(--muted)">|</span>
+    <span>🔍 ${analysis.missing.count} null</span>
+    <span style="color:var(--muted)">|</span>
+    <span>🔄 ${analysis.duplicates.count} مكرر</span>
+    <span style="color:var(--muted)">|</span>
+    <span style="color:${analysis.score >= 80 ? 'var(--green)' : analysis.score >= 60 ? 'var(--amber)' : 'var(--red)'}">جودة ${analysis.score}%</span>`;
+
+      const idColNulls = analysis.missing.perCol.find(c => c.col.toLowerCase().includes('id'))?.count ?? 0;
+
+      const cards = [
+        {
+          icon: '⚡', title: 'إصلاح شامل تلقائي',
+          desc: 'هواتف + بريد + سالب + تواريخ + تطبيع الفئات دفعة واحدة',
+          btns: [{ lbl: '✨ إصلاح كل شيء', fn: 'fixAll()', cls: 'primary' }],
+        },
+        {
+          icon: '🔍', title: '1. Missing Values',
+          desc: `${analysis.missing.count} قيمة فارغة في ${analysis.missing.perCol.filter(c => c.count > 0).length} عمود`,
+          btns: [
+            { lbl: '🗑️ حذف صفوف Null', fn: 'removeNullRows()' },
+            { lbl: '📊 تعبئة بالمتوسط', fn: 'fillWithMean()' },
+            { lbl: '📝 تعبئة بـ "Unknown"', fn: 'fillWithUnknown()' },
+          ],
+        },
+        {
+          icon: '🔄', title: '2. Duplicate Data',
+          desc: `${analysis.duplicates.count} صف مكرر (${analysis.duplicates.pct}%)`,
+          btns: [{ lbl: '♻️ إزالة المكررات', fn: 'removeDuplicates()' }],
+        },
+        {
+          icon: '🔡', title: '3. Incorrect Data Types',
+          desc: 'تحويل Excel Serial Date + إصلاح الهواتف + البريد الإلكتروني',
+          btns: [
+            { lbl: '📅 Excel Date → MM/DD/YY', fn: 'fixDates()' },
+            { lbl: '📞 إصلاح الهواتف', fn: 'fixPhones()' },
+            { lbl: '📧 إصلاح البريد', fn: 'fixEmails()' },
+          ],
+        },
+        {
+          icon: '📊', title: '4. Outliers',
+          desc: `${analysis.outliers.count} قيمة شاذة في ${analysis.outliers.cols.length} عمود`,
+          btns: [
+            { lbl: '✂️ حذف الشواذ', fn: 'removeOutliers()' },
+            { lbl: '📌 تحديد بـ IQR', fn: 'capOutliers()' },
+          ],
+        },
+        {
+          icon: '🏷️', title: '5. Inconsistent Categories',
+          desc: 'تطبيع الحالة والمسافات في الفئات',
+          btns: [{ lbl: '🔡 Lowercase + Trim', fn: 'normalizeCats()' }],
+        },
+        {
+          icon: '🗑️', title: '6. Unnecessary Columns',
+          desc: `${analysis.unnecessary.count} عمود يُشتبه في أنه غير ضروري`,
+          btns: [{ lbl: '🗑️ حذف الأعمدة الثابتة', fn: 'removeConstantCols()' }],
+        },
+        {
+          icon: '➖', title: 'قيم سالبة',
+          desc: 'تحويل القيم السالبة إلى موجبة',
+          btns: [{ lbl: '➕ سالب → موجب', fn: 'fixNegatives()' }],
+        },
+        {
+          icon: '🆔', title: 'معرفات ناقصة',
+          desc: `${idColNulls} معرف ناقص`,
+          btns: [{ lbl: '🆔 توليد تلقائي', fn: 'fillIds()' }],
+        },
+        {
+          icon: '🔄', title: 'استعادة البيانات الأصلية',
+          desc: 'إلغاء كل التغييرات والرجوع للبيانات الأصلية',
+          btns: [{ lbl: '↩️ استعادة', fn: 'resetData()', cls: 'danger' }],
+        },
+      ];
+
+      document.getElementById('cleanGrid').innerHTML = cards.map(c => `
+    <div class="clean-card">
+      <div class="clean-card-title">${c.icon} ${c.title}</div>
+      <div class="clean-card-desc">${c.desc}</div>
+      <div class="clean-btns">
+        ${c.btns.map(b => `<button class="c-btn ${b.cls || ''}" onclick="${b.fn}">${b.lbl}</button>`).join('')}
+      </div>
+    </div>`).join('');
+    }
+
+    /* ================================================================
+       CLEANING FUNCTIONS
+       applyAndRefresh():
+       - runs the mutation function
+       - re-analyses (always fresh)
+       - re-renders all three views
+       - shows a toast
+    
+       FIX: renderDashboard / renderClean called WITHOUT skipAnalysis
+            so they get the fresh result from runFullAnalysis() inside
+            applyAndRefresh().
+       ================================================================ */
+    function applyAndRefresh(mutationFn) {
+      mutationFn();
+      runFullAnalysis();
+      renderDashboard(true);   // analysis already fresh — skip re-run
+      renderClean(true);
+      renderTable();
+      showToast('✅ تم التطبيق');
+    }
+
+    /* ---- Helpers ---- */
+    function formatPhone(phone) {
+      if (isNull(phone)) return phone;
+      const s = String(phone).trim().replace(/[^0-9+]/g, '');
+      if (/^01[0-9]{9}$/.test(s)) return '+20' + s.slice(1);
+      if (/^1[0-9]{9}$/.test(s)) return '+20' + s;
+      if (s.startsWith('+20')) { const r = s.slice(3); return /^1[0-9]{9}$/.test(r) ? s : 'unknown_phone_number'; }
+      if (s.startsWith('0020')) { const r = s.slice(4); return /^1[0-9]{9}$/.test(r) ? '+' + s.slice(2) : 'unknown_phone_number'; }
+      if (s.startsWith('+') && s.length >= 10 && s.length <= 15) return s;
+      return 'unknown_phone_number';
+    }
+
+    function cleanEmail(email) {
+      if (isNull(email)) return email;
+      const s = String(email).trim().toLowerCase().replace(/@@+/g, '@').replace(/\s/g, '');
+      if ((s.match(/@/g) || []).length !== 1) return 'unknown_email';
+      const [local, domain] = s.split('@');
+      if (!local || !domain || !domain.includes('.')) return 'unknown_email';
+      if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(s)) return 'unknown_email';
+      return s;
+    }
+
+    /** Convert an Excel serial date number to MM/DD/YY string */
+    function excelDateToStr(serial) {
+      if (isNull(serial)) return serial;
+      const n = parseFloat(serial);
+      if (isNaN(n) || n < 30000 || n > 100000) return serial;
+      // Excel epoch is Dec 30, 1899 (accounts for the 1900 leap-year bug)
+      const d = new Date(new Date(1899, 11, 30).getTime() + n * 86400000);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const yy = String(d.getFullYear()).slice(-2);
+      return `${mm}/${dd}/${yy}`;
+    }
+
+    /* ---- Cleaning operations ---- */
+
+    function fixAll() {
+      applyAndRefresh(() => {
+        currentData = currentData.map(row =>
+          row.map((cell, i) => {
+            const h = headers[i].toLowerCase();
+            if (h.includes('phone') || h.includes('mobile') || h.includes('tel') || h.includes('هاتف'))
+              return formatPhone(cell);
+            if (h.includes('email') || h.includes('mail') || h.includes('بريد'))
+              return cleanEmail(cell);
+            if ((h.includes('date') || h.includes('تاريخ')) && isNumeric(cell))
+              return excelDateToStr(cell);
+            const n = parseFloat(cell);
+            if (!isNaN(n) && n < 0) return Math.abs(n);
+            if (typeof cell === 'string') return cell.toLowerCase().trim();
+            return cell;
+          })
+        );
+      });
+    }
+
+    function removeNullRows() {
+      applyAndRefresh(() => {
+        currentData = currentData.filter(row => !row.some(c => isNull(c)));
+      });
+    }
+
+    function fillWithMean() {
+      applyAndRefresh(() => {
+        headers.forEach((_, i) => {
+          const nums = currentData.map(r => parseFloat(r[i])).filter(v => !isNaN(v));
+          if (!nums.length) return;
+          const mean = +(nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2);
+          currentData.forEach(row => { if (isNull(row[i])) row[i] = mean; });
+        });
+      });
+    }
+
+    function fillWithUnknown() {
+      applyAndRefresh(() => {
+        currentData.forEach(row => {
+          row.forEach((c, i) => { if (isNull(c)) row[i] = 'Unknown'; });
+        });
+      });
+    }
+
+    function removeDuplicates() {
+      applyAndRefresh(() => {
+        const seen = new Set();
+        currentData = currentData.filter(row => {
+          const key = row.join('\u241F');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      });
+    }
+
+    function fixDates() {
+      applyAndRefresh(() => {
+        currentData = currentData.map(row =>
+          row.map((c, i) => {
+            const h = headers[i].toLowerCase();
+            if (h.includes('date') || h.includes('تاريخ')) return excelDateToStr(c);
+            return c;
+          })
+        );
+      });
+    }
+
+    function fixPhones() {
+      applyAndRefresh(() => {
+        currentData = currentData.map(row =>
+          row.map((c, i) => {
+            const h = headers[i].toLowerCase();
+            if (h.includes('phone') || h.includes('mobile') || h.includes('tel') || h.includes('هاتف'))
+              return formatPhone(c);
+            return c;
+          })
+        );
+      });
+    }
+
+    function fixEmails() {
+      applyAndRefresh(() => {
+        currentData = currentData.map(row =>
+          row.map((c, i) => {
+            const h = headers[i].toLowerCase();
+            if (h.includes('email') || h.includes('mail') || h.includes('بريد'))
+              return cleanEmail(c);
+            return c;
+          })
+        );
+      });
+    }
+
+    function removeOutliers() {
+      applyAndRefresh(() => {
+        // Pre-compute fences per numeric column
+        const fences = headers.map((_, i) => {
+          const vals = currentData.map(r => parseFloat(r[i])).filter(v => !isNaN(v));
+          if (vals.length < 4) return null;
+          vals.sort((a, b) => a - b);
+          const q1 = vals[Math.floor(vals.length * 0.25)];
+          const q3 = vals[Math.floor(vals.length * 0.75)];
+          const iqr = q3 - q1;
+          return { lo: q1 - 1.5 * iqr, hi: q3 + 1.5 * iqr };
+        });
+        currentData = currentData.filter(row =>
+          fences.every((f, i) => {
+            if (!f) return true;            // non-numeric column — keep
+            const v = parseFloat(row[i]);
+            return isNaN(v) || (v >= f.lo && v <= f.hi);
+          })
+        );
+      });
+    }
+
+    function capOutliers() {
+      applyAndRefresh(() => {
+        headers.forEach((_, i) => {
+          const vals = currentData.map(r => parseFloat(r[i])).filter(v => !isNaN(v));
+          if (vals.length < 4) return;
+          vals.sort((a, b) => a - b);
+          const q1 = vals[Math.floor(vals.length * 0.25)];
+          const q3 = vals[Math.floor(vals.length * 0.75)];
+          const iqr = q3 - q1;
+          const lo = q1 - 1.5 * iqr;
+          const hi = q3 + 1.5 * iqr;
+          currentData.forEach(row => {
+            const v = parseFloat(row[i]);
+            if (!isNaN(v)) {
+              if (v < lo) row[i] = lo;
+              if (v > hi) row[i] = hi;
+            }
+          });
+        });
+      });
+    }
+
+    function normalizeCats() {
+      applyAndRefresh(() => {
+        currentData = currentData.map(row =>
+          row.map(c => typeof c === 'string' ? c.toLowerCase().trim() : c)
+        );
+      });
+    }
+
+    function removeConstantCols() {
+      // FIX: check BEFORE calling applyAndRefresh so toast isn't swallowed
+      const toRemove = headers.reduce((acc, _, i) => {
+        const unique = new Set(currentData.map(r => String(r[i])));
+        if (unique.size <= 1) acc.push(i);
+        return acc;
+      }, []);
+
+      if (!toRemove.length) { showToast('لا توجد أعمدة ثابتة'); return; }
+
+      applyAndRefresh(() => {
+        headers = headers.filter((_, i) => !toRemove.includes(i));
+        currentData = currentData.map(row => row.filter((_, i) => !toRemove.includes(i)));
+        originalData = originalData.map(row => row.filter((_, i) => !toRemove.includes(i)));
+      });
+    }
+
+    function fixNegatives() {
+      applyAndRefresh(() => {
+        currentData = currentData.map(row =>
+          row.map(c => { const n = parseFloat(c); return (!isNaN(n) && n < 0) ? Math.abs(n) : c; })
+        );
+      });
+    }
+
+    function fillIds() {
+      const idx = headers.findIndex(h => h.toLowerCase().includes('id'));
+      if (idx < 0) { showToast('لا يوجد عمود id'); return; }
+      let cnt = 1;
+      applyAndRefresh(() => {
+        currentData.forEach(row => { if (isNull(row[idx])) row[idx] = `AUTO_${cnt++}`; });
+      });
+    }
+
+    function resetData() {
+      applyAndRefresh(() => { currentData = originalData.map(r => [...r]); });
+    }
+
+    /* ================================================================
+       TABLE RENDER
+       ================================================================ */
+    function renderTable() {
+      if (!currentData.length) {
+        document.getElementById('tableEmpty').style.display = 'block';
+        document.getElementById('tableContent').style.display = 'none';
+        return;
+      }
+      document.getElementById('tableEmpty').style.display = 'none';
+      document.getElementById('tableContent').style.display = 'block';
+      document.getElementById('tableInfo').textContent = `${currentData.length.toLocaleString()} صف — عرض أول 200`;
+
+      document.getElementById('tHead').innerHTML =
+        '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+
+      document.getElementById('tBody').innerHTML = currentData.slice(0, 200).map(row =>
+        '<tr>' + row.map(c =>
+          isNull(c)
+            ? '<td class="td-null">NULL</td>'
+            : `<td title="${String(c).replace(/"/g, '&quot;')}">${String(c).slice(0, 50)}</td>`
+        ).join('') + '</tr>'
+      ).join('');
+    }
+
+    /* ================================================================
+       DOWNLOAD
+       ================================================================ */
+    function downloadData(fmt) {
+      if (!currentData.length) return;
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...currentData]);
+
+      if (fmt === 'csv') {
+        dlBlob(XLSX.utils.sheet_to_csv(ws), 'clean_data.csv', 'text/csv');
+      } else if (fmt === 'xlsx') {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'CleanData');
+        XLSX.writeFile(wb, 'clean_data.xlsx');
+      } else if (fmt === 'json') {
+        const json = currentData.map(row =>
+          headers.reduce((obj, h, i) => { obj[h] = row[i]; return obj; }, {})
+        );
+        dlBlob(JSON.stringify(json, null, 2), 'clean_data.json', 'application/json');
+      } else if (fmt === 'txt') {
+        dlBlob([headers, ...currentData].map(r => r.join('\t')).join('\n'), 'clean_data.txt', 'text/plain');
+      }
+    }
+
+    function dlBlob(content, name, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(a.href);   // FIX: clean up object URL after download
+    }
+
+    /* ================================================================
+       DEMO DATA
+       FIX: empty row is now intentionally excluded at loadDemo level
+            (it will still be parsed but immediately filtered by
+            the same isNull-based row filter used in handleFile).
+       ================================================================ */
+    function loadDemo() {
+      headers = ['customer_id', 'name', 'email', 'phone', 'join_date', 'age', 'salary', 'category', 'score', 'label'];
+
+      const raw = [
+        ['C001', 'Ahmed Ali', 'omar@@gmail.com', '1012345678', '46113.0001', '-25', '15000', 'Premium', '95.5', '1'],
+        ['C002', 'Sara  ', 'wrong@email', '+201012345678', '2024-01-15', '34', '22000', 'premium', '48.2', '0'],
+        ['C001', 'Ahmed Ali', 'omar@@gmail.com', '1012345678', '46113.0001', '-25', '15000', 'Premium', '95.5', '1'],  // duplicate
+        ['C003', 'Omar', 'omar@mail.com', '01555555555', '15-03-2023', '28', '', 'standard', '', null],
+        ['C004', 'Layla', 'layla@mail.com', '12345', '2024-06-01', '41', '31000', 'Standard', '77.1', '1'],
+        ['C005', 'Mona', 'mona.gmail', '0100000000', '46200.5', '', '500000', 'PREMIUM', '12.0', '0'],
+        ['C006', 'Khaled', 'khaled@yahoo.com', '01234567890', '2023-11-20', '55', '28000', 'Standard', '88.3', '1'],
+        ['C007', 'Hana', 'hana@test.c', '015', '2024-03-10', '-5', '19000', 'premium', '', '0'],
+        // intentionally empty row — will be filtered out by the row-filter below
+        ['', '', '', '', '', '', '', '', '', ''],
+        ['C009', 'Rami', 'rami@co.eg', '+201198765432', '46050.9999', '30', '23000', 'Standard', '66.6', '0'],
+      ];
+
+      // FIX: filter fully-empty rows (same as handleFile does)
+      originalData = raw.filter(row => row.some(c => !isNull(c)));
+      currentData = originalData.map(r => [...r]);
+
+      runFullAnalysis();
+      renderDashboard(true);
+      renderClean(true);
+      renderTable();
+
+      document.getElementById('uploadName').textContent = 'demo_customers.csv';
+      document.getElementById('uploadInfo').textContent = `${currentData.length} صف · ${headers.length} أعمدة`;
+      document.getElementById('uploadStatus').classList.add('show');
+      document.getElementById('analyzeWrap').classList.remove('show');
+
+      goPage('dashboard');
+      showToast('✅ Demo محمّل — 10 أبعاد جاهزة!');
+    }
+    // ============================================
+    // إدارة Kafka من الواجهة
+    // ============================================
+
+    // عرض حالة Kafka
+    async function getKafkaStatus() {
+      const response = await fetch('http://localhost:3000/api/kafka/status');
+      const status = await response.json();
+
+      showToast(`Kafka: ${status.consumers} consumers, ${status.producers} producers`);
+
+      // عرض في لوحة التحكم
+      document.getElementById('dashInfo').innerHTML += `
+        <div class="kafka-status" style="background:rgba(0,229,255,0.1); padding:10px; margin-top:10px; border-radius:8px;">
+            🔄 Kafka Streams Active<br>
+            📊 Messages Processed: ${status.totalMessages}<br>
+            💾 Lag: ${status.consumerLag} messages
+        </div>
+    `;
+    }
+
+    // إرسال بيانات مباشرة إلى Kafka Stream
+    async function streamToKafka(data) {
+      try {
+        const response = await fetch('http://localhost:3000/api/kafka/produce', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'data.quality.realtime',
+            key: `stream_${Date.now()}`,
+            value: data,
+            headers: {
+              'source': 'dashboard',
+              'user': 'admin'
+            }
+          })
+        });
+
+        const result = await response.json();
+        showToast(`✅ تم إرسال ${data.length} سجل إلى Kafka`);
+        return result;
+      } catch (error) {
+        showToast('❌ فشل الإرسال إلى Kafka');
+      }
+    }
+
+    // ============================================
+    // إدارة Airflow من الواجهة
+    // ============================================
+
+    // تشغيل DAG جديد
+    async function triggerAirflowDAG(dagId = 'data_quality_pipeline') {
+      try {
+        const response = await fetch(`http://localhost:8080/api/v1/dags/${dagId}/dagRuns`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Basic ' + btoa('airflow:airflow')
+          },
+          body: JSON.stringify({
+            conf: {
+              'source': 'dashboard',
+              'priority': 'high',
+              'table_name': document.getElementById('tableNameSelect')?.value || 'all'
+            }
+          })
+        });
+
+        const result = await response.json();
+        showToast(`🚀 تم تشغيل DAG: ${dagId}`);
+
+        // متابعة التقدم
+        trackDAGProgress(result.dag_run_id);
+        return result;
+      } catch (error) {
+        showToast('❌ فشل تشغيل DAG');
+      }
+    }
+
+    // متابعة تقدم DAG
+    async function trackDAGProgress(dagRunId) {
+      const interval = setInterval(async () => {
+        const response = await fetch(
+          `http://localhost:8080/api/v1/dags/data_quality_pipeline/dagRuns/${dagRunId}`,
+          {
+            headers: { 'Authorization': 'Basic ' + btoa('airflow:airflow') }
+          }
+        );
+
+        const status = await response.json();
+
+        // تحديث الواجهة
+        updateProgressUI(status.state);
+
+        if (status.state === 'success') {
+          clearInterval(interval);
+          showToast('✅ اكتمل تشغيل DAG بنجاح');
+          // تحديث البيانات
+          setTimeout(() => loadLatestProcessedData(), 2000);
+        } else if (status.state === 'failed') {
+          clearInterval(interval);
+          showToast('❌ فشل DAG، راجع logs');
+        }
+      }, 3000);
+    }
+
+    // عرض سجل المهام (Task Logs)
+    async function viewTaskLogs(dagId, taskId, executionDate) {
+      const response = await fetch(
+        `http://localhost:8080/api/v1/dags/${dagId}/dagRuns/${executionDate}/taskInstances/${taskId}/logs/1`,
+        {
+          headers: { 'Authorization': 'Basic ' + btoa('airflow:airflow') }
+        }
+      );
+
+      const logs = await response.text();
+
+      // عرض في نافذة منبثقة
+      const modal = `
+        <div class="logs-modal" style="position:fixed;top:10%;left:10%;right:10%;bottom:10%;background:black;z-index:10000;overflow:auto;padding:20px;border-radius:8px;">
+            <pre style="color:#0f0;font-family:monospace;">${logs}</pre>
+            <button onclick="this.parentElement.remove()" style="position:fixed;top:20px;right:20px;">إغلاق</button>
+        </div>
+    `;
+
+      document.body.insertAdjacentHTML('beforeend', modal);
+    }
+
+    // ============================================
+    // واجهة مستخدم متكاملة
+    // ============================================
+    async function updatePipelineMetrics() {
+      try {
+        const response = await fetch('http://localhost:3000/api/pipeline/metrics');
+        const metrics = await response.json();
+
+        document.getElementById('pipelineMetrics').innerHTML = `
+            <div style="font-size:12px;">
+                📨 Kafka Msg/s: ${metrics.kafkaThroughput}<br>
+                ⏱️ Avg Latency: ${metrics.avgLatency}ms<br>
+                🎯 Airflow Success: ${metrics.airflowSuccessRate}%<br>
+                💾 Processed: ${metrics.totalProcessed.toLocaleString()}
+            </div>
+        `;
+      } catch (error) {
+        document.getElementById('pipelineMetrics').innerHTML = '⚠️ لا توجد بيانات';
+      }
+    }
+
+    // ============================================
+    // استدعاء الوظائف عند تحميل الصفحة
+    // ============================================
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // إضافة أزرار التحكم بعد تحميل dashboard
+      setTimeout(() => {
+        if (document.getElementById('dashContent')) {
+          addPipelineControls();
+        }
+      }, 1000);
+    });
+  </script>
+
+</body>
+
+</html>
